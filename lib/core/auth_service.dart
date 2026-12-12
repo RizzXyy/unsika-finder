@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
@@ -7,8 +8,9 @@ class AuthService {
 
   static FirebaseAuth get _auth => FirebaseAuth.instance;
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId:
-        '179669913661-4fcahrm8kco5284hhiqan58nclhjiefp.apps.googleusercontent.com',
+    serverClientId: kIsWeb
+        ? null
+        : '179669913661-4fcahrm8kco5284hhiqan58nclhjiefp.apps.googleusercontent.com',
   );
 
   /// Stream user login state
