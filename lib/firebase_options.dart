@@ -18,19 +18,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyARTJmBwat26tfCA9SfLpGovB14PILQuYo',
-    appId: '1:810276202121:web:7638dd478896cfd3974858',
-    messagingSenderId: '810276202121',
-    projectId: 'unsika-finder-62219',
-    authDomain: 'unsika-finder-62219.firebaseapp.com',
-    storageBucket: 'unsika-finder-62219.firebasestorage.app',
+    apiKey: 'AIzaSyDEE_u1eJuSD-TrYltBeepqCjkEs8Ao-Ds',
+    appId: '1:179669913661:web:unsikafinderweb',
+    messagingSenderId: '179669913661',
+    projectId: 'unsika-finder-2026',
+    authDomain: 'unsika-finder-2026.firebaseapp.com',
+    storageBucket: 'unsika-finder-2026.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyARTJmBwat26tfCA9SfLpGovB14PILQuYo',
-    appId: '1:810276202121:android:b89fd5d5d7ea08e9429a54',
-    messagingSenderId: '810276202121',
-    projectId: 'unsika-finder-62219',
-    storageBucket: 'unsika-finder-62219.firebasestorage.app',
+    apiKey: 'AIzaSyDEE_u1eJuSD-TrYltBeepqCjkEs8Ao-Ds',
+    appId: '1:179669913661:android:b89fd5d5d7ea08e9429a54',
+    messagingSenderId: '179669913661',
+    projectId: 'unsika-finder-2026',
+    storageBucket: 'unsika-finder-2026.firebasestorage.app',
   );
 }
