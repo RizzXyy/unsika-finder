@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 
-/// Tab pilihan bergaya pil (dipakai di Lapor Barang & Riwayat Laporan)
+/// Tab pilihan bergaya pil dengan animasi indikator geser (sliding pill)
 class SegmentedTabs extends StatelessWidget {
   final List<String> labels;
   final int selected;
@@ -16,8 +16,13 @@ class SegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final count = labels.length;
+    // Hitung posisi horizontal (-1.0 paling kiri, 1.0 paling kanan)
+    final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * selected / (count - 1));
+
     return Container(
       height: 48,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
@@ -25,31 +30,57 @@ class SegmentedTabs extends StatelessWidget {
           BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3)),
         ],
       ),
-      child: Row(
-        children: List.generate(labels.length, (i) {
-          final isSelected = i == selected;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => onChanged(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.center,
+      child: Stack(
+        children: [
+          // 1. Indikator pil marun yang meluncur mulus
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment(alignX, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / count,
+              heightFactor: 1.0,
+              child: Container(
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.maroonDark : Colors.transparent,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : Colors.black87,
-                  ),
+                  color: AppColors.maroonDark,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.maroonDark.withValues(alpha: 0.3),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
               ),
             ),
-          );
-        }),
+          ),
+
+          // 2. Teks label tab
+          Row(
+            children: List.generate(count, (i) {
+              final isSelected = i == selected;
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(i),
+                  child: Center(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected ? Colors.white : Colors.black87,
+                      ),
+                      child: Text(labels[i]),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }

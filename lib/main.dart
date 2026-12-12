@@ -25,7 +25,7 @@ class UnsikaFinderApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.white,
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.maroon),
       ),
-      home: const SplashScreen(),
+      home: const SplashScreen(), // Sementara langsung ke beranda untuk tes UI ganti lagi ke SplashScreen nanti
     );
   }
 }

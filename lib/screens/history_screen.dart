@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../models/lost_item.dart';
+import '../widgets/segmented_tabs.dart';
+import 'detail_screen.dart';
 
 // ===== Model =====
 class RiwayatItem {
@@ -15,6 +18,21 @@ class RiwayatItem {
     required this.status,
     this.gambar,
   });
+
+  /// Konversi ke LostItem agar bisa dibuka di DetailScreen
+  LostItem toLostItem(int index) => LostItem(
+        id: 'riwayat_$index',
+        name: nama,
+        category: 'Lainnya',
+        date: tanggal,
+        location: 'Kampus Unsika',
+        description:
+            'Laporan barang $jenis ($nama) pada $tanggal dengan status saat ini: $status.',
+        found: jenis == 'Temuan',
+        contactName: 'Mahasiswa Unsika',
+        contactPhone: '+62 81234567890',
+        images: gambar != null ? [gambar!] : const [],
+      );
 }
 
 // ===== Data (nama file sesuai folder assets/images) =====
@@ -80,15 +98,19 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  static const Color maroon = Color(0xFF7A0C2E);
-  String _filter = 'Semua';
+  static const _tabs = ['Semua', 'Hilang', 'Temuan'];
+  int _selectedTab = 0;
 
-  List<RiwayatItem> get _hasil => _filter == 'Semua'
-      ? daftarRiwayat
-      : daftarRiwayat.where((e) => e.jenis == _filter).toList();
+  List<RiwayatItem> get _hasil {
+    if (_selectedTab == 0) return daftarRiwayat;
+    final filter = _tabs[_selectedTab];
+    return daftarRiwayat.where((e) => e.jenis == filter).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final list = _hasil;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -96,7 +118,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.maybePop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              widget.onBack();
+            }
+          },
         ),
         title: const Text(
           'Riwayat Laporan',
@@ -109,60 +137,42 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       body: Column(
         children: [
-          _buildTabs(),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              itemCount: _hasil.length,
-              itemBuilder: (context, i) => RiwayatCard(item: _hasil[i]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: SegmentedTabs(
+              labels: _tabs,
+              selected: _selectedTab,
+              onChanged: (i) => setState(() => _selectedTab = i),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabs() {
-    const tabs = ['Semua', 'Hilang', 'Temuan'];
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.12),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: tabs.map((t) {
-          final aktif = _filter == t;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _filter = t),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: aktif ? maroon : Colors.transparent,
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  t,
-                  style: TextStyle(
-                    color: aktif ? Colors.white : Colors.black,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: ListView.builder(
+                key: ValueKey(_selectedTab),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final item = list[i];
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration:
+                        Duration(milliseconds: 220 + (i * 55).clamp(0, 280)),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) => Opacity(
+                      opacity: value,
+                      child: Transform.translate(
+                        offset: Offset(0, 12 * (1 - value)),
+                        child: child,
+                      ),
+                    ),
+                    child: RiwayatCard(item: item, index: i),
+                  );
+                },
               ),
             ),
-          );
-        }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -171,76 +181,100 @@ class _HistoryScreenState extends State<HistoryScreen> {
 // ===== Card =====
 class RiwayatCard extends StatelessWidget {
   final RiwayatItem item;
-  const RiwayatCard({super.key, required this.item});
+  final int index;
+  const RiwayatCard({super.key, required this.item, this.index = 0});
 
   @override
   Widget build(BuildContext context) {
     final isHilang = item.jenis == 'Hilang';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    final heroTag = 'riwayat-img-$index-${item.nama}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black87, width: 1),
-      ),
-      child: Row(
-        children: [
-          _Gambar(path: item.gambar),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.nama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    _StatusChip(status: item.status),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      item.jenis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                        color: isHilang
-                            ? const Color(0xFF7A0C2E)
-                            : const Color(0xFF0F5132),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      item.tanggal,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+        onTap: () => Navigator.push(
+          context,
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 300),
+            pageBuilder: (_, animation, __) => FadeTransition(
+              opacity: animation,
+              child: DetailScreen(
+                item: item.toLostItem(index),
+                heroTag: heroTag,
+              ),
             ),
           ),
-        ],
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.black87, width: 1),
+          ),
+          child: Row(
+            children: [
+              Hero(
+                tag: heroTag,
+                child: _Gambar(path: item.gambar),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.nama,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        _StatusChip(status: item.status),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          item.jenis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            color: isHilang
+                                ? const Color(0xFF7A0C2E)
+                                : const Color(0xFF0F5132),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          item.tanggal,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-// ===== Gambar barang (ganti placeholder abu-abu) =====
+// ===== Gambar barang =====
 class _Gambar extends StatelessWidget {
   final String? path;
   const _Gambar({this.path});
@@ -259,12 +293,12 @@ class _Gambar extends StatelessWidget {
       child: path == null
           ? placeholder
           : Image.asset(
-        path!,
-        width: 64,
-        height: 64,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => placeholder,
-      ),
+              path!,
+              width: 64,
+              height: 64,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => placeholder,
+            ),
     );
   }
 }
