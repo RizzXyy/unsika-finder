@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/lost_item.dart';
 import '../widgets/page_header.dart';
 
 class DetailScreen extends StatefulWidget {
   final LostItem item;
-  const DetailScreen({super.key, required this.item});
+  final String? heroTag;
+  const DetailScreen({super.key, required this.item, this.heroTag});
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
@@ -15,7 +17,6 @@ class _DetailScreenState extends State<DetailScreen> {
 
   LostItem get item => widget.item;
 
-  // Foto bawaan (assets) berdasarkan nama barang, dipakai kalau item.images kosong.
   static const Map<String, String> _assetByName = {
     'dompet': 'assets/images/dompet.jpeg',
     'ktm': 'assets/images/ktm.jpg',
@@ -40,12 +41,24 @@ class _DetailScreenState extends State<DetailScreen> {
 
   int get _pageCount => _sources.isEmpty ? 1 : _sources.length;
 
+  void _copyPhone() {
+    Clipboard.setData(ClipboardData(text: item.contactPhone));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('Nomor ${item.contactPhone} berhasil disalin'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final badgeBg =
-    item.found ? const Color(0xFFD9F0E4) : const Color(0xFFFFD9D9);
+        item.found ? const Color(0xFFD9F0E4) : const Color(0xFFFFD9D9);
     final badgeFg =
-    item.found ? const Color(0xFF1B5E3A) : const Color(0xFFE53935);
+        item.found ? const Color(0xFF1B5E3A) : const Color(0xFFE53935);
+    final tag =
+        widget.heroTag ?? 'item-img-${item.id.isNotEmpty ? item.id : item.name}';
 
     return Scaffold(
       body: SafeArea(
@@ -59,7 +72,10 @@ class _DetailScreenState extends State<DetailScreen> {
                 onBack: () => Navigator.pop(context),
               ),
               const SizedBox(height: 16),
-              _photoCarousel(),
+              Hero(
+                tag: tag,
+                child: _photoCarousel(),
+              ),
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -70,8 +86,8 @@ class _DetailScreenState extends State<DetailScreen> {
                             fontSize: 26, fontWeight: FontWeight.w800)),
                   ),
                   Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 5),
                     decoration: BoxDecoration(
                       color: badgeBg,
                       borderRadius: BorderRadius.circular(8),
@@ -142,7 +158,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 bottom: 10,
                 child: Container(
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: const Color(0x66000000),
                     borderRadius: BorderRadius.circular(10),
@@ -161,11 +177,11 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _placeholder() => Container(
-    color: Colors.grey.shade300,
-    child: const Center(
-      child: Icon(Icons.image_outlined, size: 52, color: Colors.grey),
-    ),
-  );
+        color: Colors.grey.shade300,
+        child: const Center(
+          child: Icon(Icons.image_outlined, size: 52, color: Colors.grey),
+        ),
+      );
 
   Widget _infoRow(IconData icon, String title, String value) {
     return Padding(
@@ -209,7 +225,7 @@ class _DetailScreenState extends State<DetailScreen> {
         children: [
           Text(item.found ? 'Kontak Penemu' : 'Kontak Pelapor',
               style:
-              const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -219,16 +235,24 @@ class _DetailScreenState extends State<DetailScreen> {
                 child: Icon(Icons.person, color: Color(0xFF1B5E3A), size: 30),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.contactName,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w800)),
-                  Text(item.contactPhone,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.contactName,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w800)),
+                    Text(item.contactPhone,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Salin Nomor',
+                onPressed: _copyPhone,
+                icon: const Icon(Icons.copy_rounded,
+                    size: 18, color: Colors.black54),
               ),
             ],
           ),
@@ -237,10 +261,7 @@ class _DetailScreenState extends State<DetailScreen> {
             width: double.infinity,
             height: 36,
             child: ElevatedButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                    content: Text('Buka WhatsApp: ${item.contactPhone}')),
-              ),
+              onPressed: _copyPhone,
               icon: const Icon(Icons.chat, size: 16),
               label: const Text('Chat WhatsApp',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),

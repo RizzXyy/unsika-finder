@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
+import '../core/database_service.dart';
 import '../models/lost_item.dart';
 import '../widgets/unsika_logo.dart';
 import '../widgets/item_image.dart';
 import 'detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final VoidCallback? onReport; // dipanggil saat "Laporkan Sekarang" ditekan
+  final VoidCallback? onReport;
   const DashboardScreen({super.key, this.onReport});
 
   @override
@@ -15,8 +16,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _category = 0; // 0 = Semua
+  String _query = '';
+  final _searchC = TextEditingController();
+  final _dbService = DatabaseService();
 
-  // (ikon, label). Label harus sama dengan LostItem.category
   final _categories = const [
     (Icons.grid_view_rounded, 'Semua'),
     (Icons.desktop_windows_outlined, 'Elektronik'),
@@ -25,91 +28,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
     (Icons.vpn_key_outlined, 'Kunci'),
   ];
 
-  // Data contoh.
-  // Foto ada di assets/images/items/. Kalau file belum ada, otomatis
-  // tampil kotak abu-abu (placeholder), jadi aman.
-  final _items = const [
+  static const _fallbackItems = [
     LostItem(
+      id: 'item_1',
       name: 'Dompet',
       category: 'Dokumen',
       date: '12 Oktober 2026',
       location: 'Depan Gedung Fasilkom',
       description:
-      'Ditemukan dompet berwarna coklat di depan lobi gedung fakultas ilmu komputer. Kondisi masih bagus dan berisi beberapa kartu',
+          'Ditemukan dompet berwarna coklat di depan lobi gedung fakultas ilmu komputer. Kondisi masih bagus dan berisi beberapa kartu',
       found: true,
       contactName: 'Rizki Isma Ramadhani',
       contactPhone: '+62 81234567890',
       images: ['assets/images/dompet.jpeg'],
     ),
     LostItem(
+      id: 'item_2',
       name: 'Kunci Motor',
       category: 'Kunci',
       date: '09 Oktober 2026',
       location: 'Parkiran Fakultas Teknik',
       description:
-      'Kunci motor dengan gantungan kunci hitam hilang di area parkiran Fakultas Teknik.',
+          'Kunci motor dengan gantungan kunci hitam hilang di area parkiran Fakultas Teknik.',
       found: false,
       contactName: 'Andi Pratama',
       contactPhone: '+62 81200000001',
       images: ['assets/images/kuncimotor.jpg'],
     ),
     LostItem(
+      id: 'item_3',
       name: 'Charger Laptop',
       category: 'Elektronik',
       date: '05 Oktober 2026',
       location: 'Perpustakaan',
       description:
-      'Ditemukan charger laptop warna hitam di meja baca lantai 2 perpustakaan.',
+          'Ditemukan charger laptop warna hitam di meja baca lantai 2 perpustakaan.',
       found: true,
       contactName: 'Siti Rahma',
       contactPhone: '+62 81200000002',
       images: ['assets/images/chargerlaptop.png'],
     ),
-    LostItem(
-      name: 'Stand Holder',
-      category: 'Elektronik',
-      date: '03 Oktober 2026',
-      location: 'Lab Lanjut 2',
-      description: 'Stand holder HP warna hitam tertinggal di Lab Lanjut 2.',
-      found: false,
-      contactName: 'Budi Santoso',
-      contactPhone: '+62 81200000003',
-      images: ['assets/images/standholder.jpg'],
-    ),
-    LostItem(
-      name: 'Tas Ransel',
-      category: 'Tas',
-      date: '02 Oktober 2026',
-      location: 'Kantin Fakultas',
-      description: 'Tas ransel hitam berisi buku catatan, hilang di kantin.',
-      found: false,
-      contactName: 'Dewi Lestari',
-      contactPhone: '+62 81200000004',
-      images: ['assets/images/tas.jpg'],
-    ),
-    LostItem(
-      name: 'KTM Mahasiswa',
-      category: 'Dokumen',
-      date: '01 Oktober 2026',
-      location: 'Gedung Rektorat',
-      description: 'Ditemukan KTM mahasiswa di dekat pintu masuk rektorat.',
-      found: true,
-      contactName: 'Fajar Nugroho',
-      contactPhone: '+62 81200000005',
-      images: ['assets/images/ktm.jpg'],
-    ),
   ];
 
-  List<LostItem> get _filtered {
-    if (_category == 0) return _items;
-    final label = _categories[_category].$2;
-    return _items.where((e) => e.category == label).toList();
+  @override
+  void dispose() {
+    _searchC.dispose();
+    super.dispose();
+  }
+
+  List<LostItem> _filterItems(List<LostItem> source) {
+    return source.where((e) {
+      final matchCategory =
+          _category == 0 || e.category == _categories[_category].$2;
+      final q = _query.trim().toLowerCase();
+      final matchQuery = q.isEmpty ||
+          e.name.toLowerCase().contains(q) ||
+          e.location.toLowerCase().contains(q) ||
+          e.description.toLowerCase().contains(q);
+      return matchCategory && matchQuery;
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = _filtered;
-
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -133,7 +114,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontWeight: FontWeight.w800,
                         color: AppColors.maroon)),
                 GestureDetector(
-                  onTap: () => setState(() => _category = 0),
+                  onTap: () {
+                    _searchC.clear();
+                    setState(() {
+                      _category = 0;
+                      _query = '';
+                    });
+                  },
                   child: const Row(
                     children: [
                       Text('Lihat Semua',
@@ -147,16 +134,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (list.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(
-                  child: Text('Belum ada barang di kategori ini',
-                      style: TextStyle(color: AppColors.grey)),
-                ),
-              )
-            else
-              ...list.map(_itemCard),
+            StreamBuilder<List<LostItem>>(
+              stream: _dbService.getAllItemsStream(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: CircularProgressIndicator(color: AppColors.maroon),
+                    ),
+                  );
+                }
+
+                final rawItems = (snapshot.data != null &&
+                        snapshot.data!.isNotEmpty)
+                    ? snapshot.data!
+                    : _fallbackItems;
+                final list = _filterItems(rawItems);
+
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: list.isEmpty
+                      ? Padding(
+                          key: const ValueKey('empty'),
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: Text(
+                              _query.isNotEmpty
+                                  ? 'Tidak ditemukan hasil untuk "$_query"'
+                                  : 'Belum ada barang di kategori ini',
+                              style: const TextStyle(color: AppColors.grey),
+                            ),
+                          ),
+                        )
+                      : Column(
+                          key: ValueKey('$_category-$_query-${list.length}'),
+                          children: List.generate(
+                            list.length,
+                            (index) => _animatedCard(list[index], index),
+                          ),
+                        ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -189,18 +210,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _searchBar() {
     return Container(
       height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFF6E8A8A), width: 1.5),
       ),
-      child: const Row(
-        children: [
-          Icon(Icons.search, color: AppColors.grey),
-          SizedBox(width: 10),
-          Text('Cari laporan, ID lahan atau lokasi',
-              style: TextStyle(fontSize: 13, color: AppColors.grey)),
-        ],
+      child: TextField(
+        controller: _searchC,
+        onChanged: (val) => setState(() => _query = val),
+        style: const TextStyle(fontSize: 13),
+        decoration: InputDecoration(
+          hintText: 'Cari nama barang atau lokasi...',
+          hintStyle: const TextStyle(fontSize: 13, color: AppColors.grey),
+          prefixIcon: const Icon(Icons.search, color: AppColors.grey, size: 20),
+          suffixIcon: _query.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.close_rounded,
+                      size: 18, color: AppColors.grey),
+                  onPressed: () {
+                    _searchC.clear();
+                    setState(() => _query = '');
+                  },
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 11),
+        ),
       ),
     );
   }
@@ -236,7 +270,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     minimumSize: Size.zero,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6)),
@@ -271,17 +305,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onTap: () => setState(() => _category = i),
           child: Column(
             children: [
-              Container(
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
                 width: 52,
                 height: 48,
                 decoration: BoxDecoration(
                   color: selected ? AppColors.maroon : const Color(0xFFEDEEF2),
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 4,
-                        offset: Offset(0, 2)),
+                      color: selected
+                          ? AppColors.maroon.withValues(alpha: 0.35)
+                          : Colors.black12,
+                      blurRadius: selected ? 8 : 4,
+                      offset: const Offset(0, 2),
+                    ),
                   ],
                 ),
                 child: Icon(icon,
@@ -289,9 +328,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 4),
               Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                       color: AppColors.maroon)),
             ],
           ),
@@ -300,11 +339,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _animatedCard(LostItem item, int index) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 250 + (index * 60).clamp(0, 300)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: _itemCard(item),
+    );
+  }
+
   Widget _itemCard(LostItem item) {
     final badgeBg =
-    item.found ? const Color(0xFFD9F0E4) : const Color(0xFFFFD9D9);
+        item.found ? const Color(0xFFD9F0E4) : const Color(0xFFFFD9D9);
     final badgeFg =
-    item.found ? const Color(0xFF2E8B57) : const Color(0xFFE53935);
+        item.found ? const Color(0xFF2E8B57) : const Color(0xFFE53935);
+    final heroTag = 'item-img-${item.id.isNotEmpty ? item.id : item.name}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -312,23 +370,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(10),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 320),
+            pageBuilder: (_, animation, __) => FadeTransition(
+              opacity: animation,
+              child: DetailScreen(item: item, heroTag: heroTag),
+            ),
+          ),
         ),
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: Colors.black87, width: 1),
           ),
           child: Row(
             children: [
-              // Foto barang: dari asset / internet, placeholder kalau kosong
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: ItemImage(
-                  path: item.images.isNotEmpty ? item.images.first : null,
-                  width: 66,
-                  height: 66,
+              Hero(
+                tag: heroTag,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: ItemImage(
+                    path: item.images.isNotEmpty ? item.images.first : null,
+                    width: 66,
+                    height: 66,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
