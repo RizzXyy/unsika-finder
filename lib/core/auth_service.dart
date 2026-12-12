@@ -1,47 +1,75 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   static const _allowedDomain = 'student.unsika.ac.id';
 
-  static final FirebaseAuth _auth = FirebaseAuth.instance;
+  static FirebaseAuth get _auth => FirebaseAuth.instance;
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: '179669913661-4fcahrm8kco5284hhiqan58nclhjiefp.apps.googleusercontent.com',
+    serverClientId:
+        '179669913661-4fcahrm8kco5284hhiqan58nclhjiefp.apps.googleusercontent.com',
   );
 
   /// Stream user login state
   static Stream<User?> get userStream => _auth.authStateChanges();
 
-  /// Current user
-  static User? get currentUser => _auth.currentUser;
+  /// Current user (aman dipanggil meski Firebase belum diinisialisasi saat testing)
+  static User? get currentUser {
+    if (Firebase.apps.isEmpty) return null;
+    return _auth.currentUser;
+  }
 
   /// Login dengan email & password (wajib @student.unsika.ac.id)
   static Future<String?> loginWithEmail(String email, String password) async {
-    if (!email.trim().endsWith('@$_allowedDomain')) {
+    final trimmed = email.trim();
+    if (!trimmed.endsWith('@$_allowedDomain')) {
       return 'Hanya akun @student.unsika.ac.id yang diizinkan';
     }
     try {
       await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: trimmed,
         password: password,
       );
-      return null; // sukses
+      return null;
     } on FirebaseAuthException catch (e) {
       return _mapError(e.code);
     }
   }
 
   /// Register dengan email & password (wajib @student.unsika.ac.id)
-  static Future<String?> registerWithEmail(String email, String password) async {
-    if (!email.trim().endsWith('@$_allowedDomain')) {
+  static Future<String?> registerWithEmail(
+    String email,
+    String password, {
+    String? displayName,
+  }) async {
+    final trimmed = email.trim();
+    if (!trimmed.endsWith('@$_allowedDomain')) {
       return 'Hanya akun @student.unsika.ac.id yang diizinkan';
     }
     try {
-      await _auth.createUserWithEmailAndPassword(
-        email: email.trim(),
+      final cred = await _auth.createUserWithEmailAndPassword(
+        email: trimmed,
         password: password,
       );
-      return null; // sukses
+      if (displayName != null && displayName.trim().isNotEmpty) {
+        await cred.user?.updateDisplayName(displayName.trim());
+      }
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _mapError(e.code);
+    }
+  }
+
+  /// Kirim email reset password
+  static Future<String?> sendPasswordReset(String email) async {
+    final trimmed = email.trim();
+    if (!trimmed.endsWith('@$_allowedDomain')) {
+      return 'Masukkan email @student.unsika.ac.id yang valid';
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: trimmed);
+      return null;
     } on FirebaseAuthException catch (e) {
       return _mapError(e.code);
     }
@@ -53,7 +81,6 @@ class AuthService {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) return 'Login dibatalkan';
 
-      // Validasi domain
       if (!googleUser.email.endsWith('@$_allowedDomain')) {
         await _googleSignIn.signOut();
         return 'Hanya akun @student.unsika.ac.id yang diizinkan.\n'
@@ -68,7 +95,7 @@ class AuthService {
       );
 
       await _auth.signInWithCredential(credential);
-      return null; // sukses
+      return null;
     } on FirebaseAuthException catch (e) {
       return _mapError(e.code);
     } catch (e) {

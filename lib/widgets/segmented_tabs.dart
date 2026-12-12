@@ -17,24 +17,20 @@ class SegmentedTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = labels.length;
-    // Hitung posisi horizontal (-1.0 paling kiri, 1.0 paling kanan)
     final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * selected / (count - 1));
 
     return Container(
-      height: 48,
+      height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3)),
-        ],
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
       child: Stack(
         children: [
-          // 1. Indikator pil marun yang meluncur mulus
           AnimatedAlign(
-            duration: const Duration(milliseconds: 260),
+            duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
             alignment: Alignment(alignX, 0),
             child: FractionallySizedBox(
@@ -42,12 +38,12 @@ class SegmentedTabs extends StatelessWidget {
               heightFactor: 1.0,
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.maroonDark,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.maroon,
+                  borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.maroonDark.withValues(alpha: 0.3),
-                      blurRadius: 6,
+                      color: AppColors.maroon.withValues(alpha: 0.25),
+                      blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ],
@@ -55,8 +51,6 @@ class SegmentedTabs extends StatelessWidget {
               ),
             ),
           ),
-
-          // 2. Teks label tab
           Row(
             children: List.generate(count, (i) {
               final isSelected = i == selected;
@@ -66,12 +60,15 @@ class SegmentedTabs extends StatelessWidget {
                   onTap: () => onChanged(i),
                   child: Center(
                     child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
+                      duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOut,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : Colors.black87,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.textPrimary.withValues(alpha: 0.72),
                       ),
                       child: Text(labels[i]),
                     ),

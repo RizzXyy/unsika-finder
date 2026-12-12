@@ -25,9 +25,15 @@ class _MainScreenState extends State<MainScreen> {
       body: IndexedStack(
         index: _index,
         children: [
-          DashboardScreen(onReport: () => _goTo(1)),
+          DashboardScreen(
+            onReport: () => _goTo(1),
+            onOpenProfile: () => _goTo(3),
+          ),
           ReportScreen(onBack: () => _goTo(0)),
-          HistoryScreen(onBack: () => _goTo(0)),
+          HistoryScreen(
+            onBack: () => _goTo(0),
+            onReport: () => _goTo(1),
+          ),
           ProfileScreen(onOpenHistory: () => _goTo(2)),
         ],
       ),

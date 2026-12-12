@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/lost_item.dart';
 
 class DatabaseService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   Future<void> saveUser({
     required String uid,
@@ -15,10 +15,16 @@ class DatabaseService {
       'uid': uid,
       'name': name,
       'email': email,
-      if (phone != null) 'phone': phone,
-      if (npm != null) 'npm': npm,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+      if (npm != null && npm.isNotEmpty) 'npm': npm,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>?> getUser(String uid) async {
+    final doc = await _db.collection('users').doc(uid).get();
+    if (!doc.exists) return null;
+    return doc.data();
   }
 
   Future<LostItem?> getItemById(String id) async {
@@ -41,13 +47,21 @@ class DatabaseService {
     }
   }
 
+  /// Ambil riwayat laporan milik user tertentu.
+  /// Diurutkan di sisi klien agar tidak memerlukan composite index manual di Firestore.
   Stream<List<LostItem>> getUserItemsStream(String userId) async* {
     await for (final snap in _db
         .collection('items')
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()) {
-      yield snap.docs.map((doc) => LostItem.fromFirestore(doc)).toList();
+      final items =
+          snap.docs.map((doc) => LostItem.fromFirestore(doc)).toList();
+      items.sort((a, b) {
+        final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime);
+      });
+      yield items;
     }
   }
 

@@ -62,16 +62,6 @@ flutter:
   assets:
     - assets/images/logo.png
     - assets/images/handphone.png
-    - assets/images/dompet.jpeg
-    - assets/images/earphone.jpg
-    - assets/images/handphone1.jpg
-    - assets/images/kipastangan.jpg
-    - assets/images/kuncimotor.jpg
-    - assets/images/standholder.jpg
-    - assets/images/tumbler.jpg
-    - assets/images/chargerlaptop.png
-    - assets/images/tas.jpg
-    - assets/images/ktm.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

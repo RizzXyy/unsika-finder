@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/app_colors.dart';
+import '../core/app_colors.dart';
 
-/// Navbar bawah (Home, Laporan, Riwayat, Profil)
+/// Navbar bawah (Beranda, Lapor, Riwayat, Profil)
 class BottomNavbar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -12,39 +12,79 @@ class BottomNavbar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _icons = [
-    Icons.home_outlined,
-    Icons.assignment_outlined,
-    Icons.history,
-    Icons.person_outline,
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'Beranda'),
+    (Icons.add_box_outlined, Icons.add_box_rounded, 'Lapor'),
+    (Icons.history_outlined, Icons.history_rounded, 'Riwayat'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.maroonDark,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.maroonDark.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(_icons.length, (i) {
-          final selected = i == currentIndex;
-          return GestureDetector(
-            onTap: () => onTap(i),
-            child: Container(
-              width: 60,
-              height: 44,
-              decoration: BoxDecoration(
-                color: selected ? const Color(0xFF8B2A47) : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(_icons[i], color: Colors.white, size: 30),
-            ),
-          );
-        }),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: List.generate(_items.length, (i) {
+              final selected = i == currentIndex;
+              final (icon, activeIcon, label) = _items[i];
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? Colors.white.withValues(alpha: 0.16)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          selected ? activeIcon : icon,
+                          color: selected
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.65),
+                          size: 24,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.68),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
       ),
     );
   }

@@ -1,16 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../core/app_colors.dart';
 
-/// Alamat foto barang di folder assets: itemPhoto('dompet') -> assets/images/items/dompet.png
-String itemPhoto(String fileName) => 'assets/images/items/$fileName.png';
-
-/// Menampilkan foto barang dari asset, URL internet (http...), atau Base64 (data:image/...).
-/// Kalau foto kosong / gagal dimuat, tampil kotak abu-abu dengan ikon.
+/// Menampilkan foto barang dari URL internet (http...), Base64 (data:image/...), atau asset.
+/// Kalau foto kosong / gagal dimuat, tampil placeholder rapi dengan ikon.
 class ItemImage extends StatelessWidget {
   final String? path;
   final double? width;
   final double? height;
   final BoxFit fit;
+  final double iconSize;
 
   const ItemImage({
     super.key,
@@ -18,14 +17,19 @@ class ItemImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.iconSize = 26,
   });
 
   Widget _placeholder() => Container(
         width: width,
         height: height,
-        color: Colors.grey.shade300,
-        child: const Center(
-          child: Icon(Icons.image_outlined, color: Colors.grey),
+        color: AppColors.surfaceMuted,
+        child: Center(
+          child: Icon(
+            Icons.image_outlined,
+            size: iconSize,
+            color: AppColors.grey.withValues(alpha: 0.65),
+          ),
         ),
       );
 
@@ -43,7 +47,7 @@ class ItemImage extends StatelessWidget {
           width: width,
           height: height,
           fit: fit,
-          errorBuilder: (ctx, err, st) => _placeholder(),
+          errorBuilder: (_, __, ___) => _placeholder(),
         );
       } catch (_) {
         return _placeholder();
@@ -56,7 +60,25 @@ class ItemImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        errorBuilder: (ctx, err, st) => _placeholder(),
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return Container(
+            width: width,
+            height: height,
+            color: AppColors.surfaceMuted,
+            child: const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.maroon,
+                ),
+              ),
+            ),
+          );
+        },
+        errorBuilder: (_, __, ___) => _placeholder(),
       );
     }
 
@@ -65,7 +87,7 @@ class ItemImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (ctx, err, st) => _placeholder(),
+      errorBuilder: (_, __, ___) => _placeholder(),
     );
   }
 }
