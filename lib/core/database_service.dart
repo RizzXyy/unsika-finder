@@ -41,16 +41,19 @@ class DatabaseService {
     }
   }
 
-  Stream<List<LostItem>> getUserItemsStream(String userId) async* {
+Stream<List<LostItem>> getUserItemsStream(String userId) async* {
     await for (final snap in _db
         .collection('items')
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()) {
-      yield snap.docs.map((doc) => LostItem.fromFirestore(doc)).toList();
+      final items =
+          snap.docs.map((doc) => LostItem.fromFirestore(doc)).toList();
+      items.sort((a, b) => (b.createdAt ?? DateTime(2000))
+          .compareTo(a.createdAt ?? DateTime(2000)));
+      yield items;
     }
   }
-
+  
   Future<void> markAsResolved(String itemId) async {
     await _db.collection('items').doc(itemId).update({'isResolved': true});
   }
