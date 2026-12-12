@@ -34,6 +34,79 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return items.where((e) => e.found).toList();
   }
 
+  Future<void> _markResolved(LostItem item) async {
+    try {
+      await _dbService.markAsResolved(item.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.foundFg,
+          content: Text('Status laporan ditandai Selesai'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.lostFg,
+          content: Text('Gagal memperbarui status: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteItem(LostItem item) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Hapus Laporan',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'Yakin ingin menghapus laporan "${item.name}"? Tindakan ini tidak dapat dibatalkan.',
+          style: const TextStyle(fontSize: 13.5, color: AppColors.grey),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.lostFg,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      await _dbService.deleteItem(item.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Laporan berhasil dihapus')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.lostFg,
+          content: Text('Gagal menghapus laporan: $e'),
+        ),
+      );
+    }
+  }
+
   void _openDetail(LostItem item, String heroTag) {
     Navigator.push(
       context,
@@ -60,7 +133,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             children: [
               PageHeader(
                 title: 'Riwayat Laporan',
-                subtitle: 'Pantau status barang yang pernah Anda laporkan',
+                subtitle: 'Pantau dan kelola barang yang pernah Anda laporkan',
                 onBack: () {
                   if (Navigator.canPop(context)) {
                     Navigator.pop(context);
@@ -168,6 +241,72 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                           heroTag: heroTag,
                                           onTap: () =>
                                               _openDetail(item, heroTag),
+                                          trailing: item.id.isNotEmpty
+                                              ? SizedBox(
+                                                  width: 26,
+                                                  height: 24,
+                                                  child:
+                                                      PopupMenuButton<String>(
+                                                    padding: EdgeInsets.zero,
+                                                    iconSize: 18,
+                                                    icon: const Icon(
+                                                      Icons.more_vert_rounded,
+                                                      color: AppColors.grey,
+                                                    ),
+                                                    onSelected: (val) {
+                                                      if (val == 'done') {
+                                                        _markResolved(item);
+                                                      } else if (val ==
+                                                          'delete') {
+                                                        _deleteItem(item);
+                                                      }
+                                                    },
+                                                    itemBuilder: (_) => [
+                                                      if (!item.isResolved)
+                                                        const PopupMenuItem(
+                                                          value: 'done',
+                                                          child: Row(
+                                                            children: [
+                                                              Icon(
+                                                                Icons
+                                                                    .check_circle_outline_rounded,
+                                                                size: 18,
+                                                                color: AppColors
+                                                                    .foundFg,
+                                                              ),
+                                                              SizedBox(
+                                                                  width: 8),
+                                                              Text(
+                                                                  'Tandai Selesai'),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      const PopupMenuItem(
+                                                        value: 'delete',
+                                                        child: Row(
+                                                          children: [
+                                                            Icon(
+                                                              Icons
+                                                                  .delete_outline_rounded,
+                                                              size: 18,
+                                                              color: AppColors
+                                                                  .lostFg,
+                                                            ),
+                                                            SizedBox(width: 8),
+                                                            Text(
+                                                              'Hapus Laporan',
+                                                              style: TextStyle(
+                                                                color: AppColors
+                                                                    .lostFg,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                )
+                                              : null,
                                         ),
                                       );
                                     },

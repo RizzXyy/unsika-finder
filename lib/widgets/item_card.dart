@@ -9,12 +9,14 @@ class ItemCard extends StatelessWidget {
   final LostItem item;
   final String heroTag;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   const ItemCard({
     super.key,
     required this.item,
     required this.heroTag,
     required this.onTap,
+    this.trailing,
   });
 
   @override
@@ -77,6 +79,10 @@ class ItemCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           StatusBadge(item: item),
+                          if (trailing != null) ...[
+                            const SizedBox(width: 2),
+                            trailing!,
+                          ],
                         ],
                       ),
                       const SizedBox(height: 6),
